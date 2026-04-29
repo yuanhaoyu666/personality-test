@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人格测试 - 发现你的人格类型</title>
+  <style>
+    :root {
+      --color-a: #4A90D9;
+      --color-b: #E8734A;
+      --color-c: #5CB85C;
+      --color-d: #9B59B6;
+      --accent: #6C5CE7;
+      --bg: #F7F8FC;
+      --card: #FFFFFF;
+      --text: #2D3436;
+      --text-secondary: #636E72;
+      --border: #E0E3E8;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 32px rgba(0,0,0,0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    #app {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 520px) {
+      #app {
+        min-height: auto;
+        margin: 40px auto;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow-lg);
+      }
+    }
+
+    /* Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      padding: 40px 24px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.4s ease-out, transform 0.4s ease-out;
+      pointer-events: none;
+      background: var(--card);
+    }
+    .screen.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      position: relative;
+    }
+
+    /* Start Screen */
+    #start-screen {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 24px;
+    }
+    #start-screen h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    #start-screen .subtitle {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .nickname-input {
+      width: 100%;
+      max-width: 280px;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-family: var(--font-sans);
+      text-align: center;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .nickname-input:focus { border-color: var(--accent); }
+    .nickname-hint {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: -12px;
+    }
+    #start-screen .types-preview {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+    .type-chip {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .type-chip[data-type="A"] { background: rgba(74,144,217,0.12); color: var(--color-a); }
+    .type-chip[data-type="B"] { background: rgba(232,115,74,0.12); color: var(--color-b); }
+    .type-chip[data-type="C"] { background: rgba(92,184,92,0.12); color: var(--color-c); }
+    .type-chip[data-type="D"] { background: rgba(155,89,182,0.12); color: var(--color-d); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 14px 48px;
+      border-radius: var(--radius-sm);
+      font-size: 1.1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      font-family: var(--font-sans);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(108,92,231,0.35);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    /* Question Screen */
+    #question-screen {
+      padding-top: 24px;
+      justify-content: space-between;
+    }
+
+    .progress-container {
+      margin-bottom: 8px;
+    }
+    .progress-bar-bg {
+      width: 100%;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 3px;
+      width: 0%;
+      transition: width 0.4s ease-out;
+    }
+    .progress-text {
+      display: block;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    #question-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    #question-container.slide-out {
+      opacity: 0;
+      transform: translateX(-30px);
+    }
+    #question-container.slide-in {
+      opacity: 0;
+      transform: translateX(30px);
+    }
+
+    .question-text {
+      font-size: 1.3rem;
+      font-weight: 600;
+      line-height: 1.5;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      border-left: 4px solid transparent;
+      cursor: pointer;
+      font-size: 1rem;
+      text-align: left;
+      font-family: var(--font-sans);
+      color: var(--text);
+      transition: all 0.15s ease;
+      min-height: 56px;
+    }
+    .option-btn:hover { transform: translateX(4px); }
+    .option-btn[data-type="A"]:hover { border-left-color: var(--color-a); background: rgba(74,144,217,0.06); }
+    .option-btn[data-type="B"]:hover { border-left-color: var(--color-b); background: rgba(232,115,74,0.06); }
+    .option-btn[data-type="C"]:hover { border-left-color: var(--color-c); background: rgba(92,184,92,0.06); }
+    .option-btn[data-type="D"]:hover { border-left-color: var(--color-d); background: rgba(155,89,182,0.06); }
+
+    .option-btn.selected {
+      transform: scale(1.03);
+      box-shadow: var(--shadow);
+    }
+    .option-btn[data-type="A"].selected { border-left-color: var(--color-a); background: rgba(74,144,217,0.12); }
+    .option-btn[data-type="B"].selected { border-left-color: var(--color-b); background: rgba(232,115,74,0.12); }
+    .option-btn[data-type="C"].selected { border-left-color: var(--color-c); background: rgba(92,184,92,0.12); }
+    .option-btn[data-type="D"].selected { border-left-color: var(--color-d); background: rgba(155,89,182,0.12); }
+
+    .option-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      font-weight: 600;
+      font-size: 0.85rem;
+      flex-shrink: 0;
+      color: var(--text-secondary);
+    }
+    .option-btn[data-type="A"] .option-label { background: rgba(74,144,217,0.15); color: var(--color-a); }
+    .option-btn[data-type="B"] .option-label { background: rgba(232,115,74,0.15); color: var(--color-b); }
+    .option-btn[data-type="C"] .option-label { background: rgba(92,184,92,0.15); color: var(--color-c); }
+    .option-btn[data-type="D"] .option-label { background: rgba(155,89,182,0.15); color: var(--color-d); }
+
+    .option-text {
+      flex: 1;
+      line-height: 1.4;
+    }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: none;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 8px 0;
+      font-family: var(--font-sans);
+      transition: color 0.15s;
+    }
+    .btn-back:hover { color: var(--text); }
+    .btn-back:disabled { opacity: 0.3; cursor: not-allowed; }
+
+    /* Result Screen */
+    #result-screen {
+      justify-content: flex-start;
+      align-items: center;
+      text-align: center;
+      padding-top: 48px;
+      gap: 20px;
+    }
+
+    .result-emoji {
+      font-size: 4rem;
+      line-height: 1;
+    }
+    .result-type-name {
+      font-size: 1.6rem;
+      font-weight: 700;
+    }
+    .result-desc {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      line-height: 1.7;
+      max-width: 360px;
+    }
+    .result-desc strong { color: var(--text); }
+
+    .pct-section {
+      width: 100%;
+      margin-top: 12px;
+    }
+    .pct-section h3 {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      font-weight: 500;
+    }
+    .pct-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .pct-label {
+      width: 90px;
+      text-align: right;
+      font-size: 0.85rem;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .pct-bar-bg {
+      flex: 1;
+      height: 20px;
+      background: var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .pct-bar-fill {
+      height: 100%;
+      border-radius: 10px;
+      width: 0%;
+      transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+    }
+    .pct-value {
+      width: 40px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-align: left;
+    }
+
+    .mixed-personality {
+      background: var(--bg);
+      padding: 12px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-outline {
+      background: none;
+      border: 1.5px solid var(--border);
+      padding: 10px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      color: var(--text);
+      transition: all 0.15s ease;
+    }
+    .btn-outline:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn-share {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-weight: 500;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-share:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 12px rgba(108,92,231,0.3);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      background: var(--text);
+      color: #fff;
+      padding: 10px 24px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+      z-index: 100;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Start Screen -->
+    <section id="start-screen" class="screen active">
+      <h1>人格测试</h1>
+      <p class="subtitle">10道题，发现你的人格类型</p>
+      <input type="text" class="nickname-input" id="nickname-input" placeholder="输入你的昵称" maxlength="20" autocomplete="off">
+      <p class="nickname-hint">随便填个网名就行</p>
+      <div class="types-preview">
+        <span class="type-chip" data-type="A">🧠 理性分析者</span>
+        <span class="type-chip" data-type="B">⚡ 行动执行者</span>
+        <span class="type-chip" data-type="C">💛 情感共鸣者</span>
+        <span class="type-chip" data-type="D">🎨 创意探索者</span>
+      </div>
+      <button class="btn-primary" id="start-btn">开始测试</button>
+    </section>
+
+    <!-- Question Screen -->
+    <section id="question-screen" class="screen">
+      <div class="progress-container">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <span class="progress-text" id="progress-text">1 / 10</span>
+      </div>
+      <div id="question-container"></div>
+      <button class="btn-back" id="back-btn" disabled>← 返回上一题</button>
+    </section>
+
+    <!-- Result Screen -->
+    <section id="result-screen" class="screen">
+      <div id="result-content"></div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">已复制到剪贴板</div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    var QUIZ_DATA = {
+      questions: [
+        {
+          id: 1,
+          text: '周末你更想做什么？',
+          options: [
+            { label: 'A', text: '看书 / 学习新知识', type: 'A' },
+            { label: 'B', text: '运动 / 出门活动', type: 'B' },
+            { label: 'C', text: '和朋友聊天聚会', type: 'C' },
+            { label: 'D', text: '尝试新鲜事物', type: 'D' }
+          ]
+        },
+        {
+          id: 2,
+          text: '遇到问题时你第一反应是？',
+          options: [
+            { label: 'A', text: '分析原因', type: 'A' },
+            { label: 'B', text: '立刻行动', type: 'B' },
+            { label: 'C', text: '寻求他人意见', type: 'C' },
+            { label: 'D', text: '换个思路尝试', type: 'D' }
+          ]
+        },
+        {
+          id: 3,
+          text: '你更看重？',
+          options: [
+            { label: 'A', text: '逻辑和效率', type: 'A' },
+            { label: 'B', text: '结果和速度', type: 'B' },
+            { label: 'C', text: '感受和关系', type: 'C' },
+            { label: 'D', text: '创意和可能性', type: 'D' }
+          ]
+        },
+        {
+          id: 4,
+          text: '做决定时你通常？',
+          options: [
+            { label: 'A', text: '深思熟虑', type: 'A' },
+            { label: 'B', text: '快速拍板', type: 'B' },
+            { label: 'C', text: '参考他人', type: 'C' },
+            { label: 'D', text: '看心情', type: 'D' }
+          ]
+        },
+        {
+          id: 5,
+          text: '你更喜欢哪种工作？',
+          options: [
+            { label: 'A', text: '研究分析类', type: 'A' },
+            { label: 'B', text: '实操执行类', type: 'B' },
+            { label: 'C', text: '服务沟通类', type: 'C' },
+            { label: 'D', text: '创意设计类', type: 'D' }
+          ]
+        },
+        {
+          id: 6,
+          text: '在团队中你更像？',
+          options: [
+            { label: 'A', text: '策略制定者', type: 'A' },
+            { label: 'B', text: '推动执行的人', type: 'B' },
+            { label: 'C', text: '气氛调节者', type: 'C' },
+            { label: 'D', text: '点子制造机', type: 'D' }
+          ]
+        },
+        {
+          id: 7,
+          text: '你对未知的态度？',
+          options: [
+            { label: 'A', text: '谨慎评估', type: 'A' },
+            { label: 'B', text: '直接尝试', type: 'B' },
+            { label: 'C', text: '寻求支持', type: 'C' },
+            { label: 'D', text: '非常兴奋', type: 'D' }
+          ]
+        },
+        {
+          id: 8,
+          text: '你更容易被什么吸引？',
+          options: [
+            { label: 'A', text: '有逻辑的内容', type: 'A' },
+            { label: 'B', text: '挑战和任务', type: 'B' },
+            { label: 'C', text: '情感故事', type: 'C' },
+            { label: 'D', text: '新奇事物', type: 'D' }
+          ]
+        },
+        {
+          id: 9,
+          text: '遇到压力你会？',
+          options: [
+            { label: 'A', text: '独自思考', type: 'A' },
+            { label: 'B', text: '做点事情转移', type: 'B' },
+            { label: 'C', text: '找人倾诉', type: 'C' },
+            { label: 'D', text: '换环境', type: 'D' }
+          ]
+        },
+        {
+          id: 10,
+          text: '你觉得自己更像？',
+          options: [
+            { label: 'A', text: '思考者', type: 'A' },
+            { label: 'B', text: '行动派', type: 'B' },
+            { label: 'C', text: '倾听者', type: 'C' },
+            { label: 'D', text: '探索者', type: 'D' }
+          ]
+        }
+      ],
+      types: {
+        A: { name: '理性分析者', tag: 'Analyst',  color: '#4A90D9', emoji: '🧠',
+             desc: '冷静、逻辑强、擅长思考<br>喜欢规划和掌控', careers: '技术、分析、策略类工作' },
+        B: { name: '行动执行者', tag: 'Doer',     color: '#E8734A', emoji: '⚡',
+             desc: '果断、高效、执行力强<br>不喜欢拖延', careers: '创业、管理、销售' },
+        C: { name: '情感共鸣者', tag: 'Empath',   color: '#5CB85C', emoji: '💛',
+             desc: '共情能力强、重视关系<br>善于沟通和理解他人', careers: '心理、教育、服务行业' },
+        D: { name: '创意探索者', tag: 'Explorer', color: '#9B59B6', emoji: '🎨',
+             desc: '想法多、好奇心强<br>不喜欢被束缚', careers: '设计、内容创作、创新领域' }
+      }
+    };
+
+    var state = {
+      currentQuestion: 0,
+      answers: [],
+      scores: { A: 0, B: 0, C: 0, D: 0 },
+      nickname: ''
+    };
+
+    var currentResult = null;
+
+    // DOM refs
+    var startScreen = document.getElementById('start-screen');
+    var questionScreen = document.getElementById('question-screen');
+    var resultScreen = document.getElementById('result-screen');
+    var questionContainer = document.getElementById('question-container');
+    var progressFill = document.getElementById('progress-fill');
+    var progressText = document.getElementById('progress-text');
+    var backBtn = document.getElementById('back-btn');
+    var resultContent = document.getElementById('result-content');
+    var toastEl = document.getElementById('toast');
+
+    // --- Screen switching ---
+    function switchScreen(targetId) {
+      var screens = [startScreen, questionScreen, resultScreen];
+      screens.forEach(function(s) { s.classList.remove('active'); });
+      document.getElementById(targetId).classList.add('active');
+    }
+
+    // --- Render question ---
+    function renderQuestion(index) {
+      var q = QUIZ_DATA.questions[index];
+      var html = '<div class="question-text">' + q.text + '</div><div class="options">';
+      q.options.forEach(function(opt) {
+        html += '<button class="option-btn" data-type="' + opt.type + '">' +
+          '<span class="option-label">' + opt.label + '</span>' +
+          '<span class="option-text">' + opt.text + '</span>' +
+          '</button>';
+      });
+      html += '</div>';
+      questionContainer.innerHTML = html;
+      updateProgress(index);
+      backBtn.disabled = (index === 0);
+    }
+
+    function updateProgress(index) {
+      var pct = ((index + 1) / QUIZ_DATA.questions.length) * 100;
+      progressFill.style.width = pct + '%';
+      progressText.textContent = (index + 1) + ' / ' + QUIZ_DATA.questions.length;
+    }
+
+    // --- Handle answer ---
+    function handleAnswer(type) {
+      state.answers.push(type);
+      state.scores[type]++;
+      state.currentQuestion++;
+
+      var selectedBtn = questionContainer.querySelector('.option-btn[data-type="' + type + '"]');
+      if (selectedBtn) selectedBtn.classList.add('selected');
+
+      setTimeout(function() {
+        if (state.currentQuestion >= QUIZ_DATA.questions.length) {
+          showResult();
+        } else {
+          questionContainer.classList.add('slide-out');
+          setTimeout(function() {
+            renderQuestion(state.currentQuestion);
+            questionContainer.classList.remove('slide-out');
+            questionContainer.classList.add('slide-in');
+            requestAnimationFrame(function() {
+              requestAnimationFrame(function() {
+                questionContainer.classList.remove('slide-in');
+              });
+            });
+          }, 250);
+        }
+      }, 300);
+    }
+
+    // --- Back ---
+    function goBack() {
+      if (state.currentQuestion === 0) return;
+      state.currentQuestion--;
+      var lastAnswer = state.answers.pop();
+      state.scores[lastAnswer]--;
+      renderQuestion(state.currentQuestion);
+    }
+
+    // --- Scoring ---
+    function calculateResult() {
+      var total = state.answers.length;
+      var percentages = {};
+      ['A', 'B', 'C', 'D'].forEach(function(type) {
+        percentages[type] = Math.round((state.scores[type] / total) * 100);
+      });
+
+      // Normalize to 100%
+      var sum = 0;
+      ['A', 'B', 'C', 'D'].forEach(function(t) { sum += percentages[t]; });
+      if (sum !== 100) {
+        var sorted = ['A', 'B', 'C', 'D'].sort(function(a, b) { return state.scores[b] - state.scores[a]; });
+        percentages[sorted[0]] += (100 - sum);
+      }
+
+      // Find primary (tiebreak by first occurrence)
+      var sortedByScore = ['A', 'B', 'C', 'D'].sort(function(a, b) { return state.scores[b] - state.scores[a]; });
+      var primaryType = sortedByScore[0];
+
+      // Tiebreaker
+      var maxScore = state.scores[primaryType];
+      var tied = sortedByScore.filter(function(t) { return state.scores[t] === maxScore; });
+      if (tied.length > 1) {
+        for (var i = 0; i < state.answers.length; i++) {
+          if (tied.indexOf(state.answers[i]) !== -1) {
+            primaryType = state.answers[i];
+            break;
+          }
+        }
+      }
+
+      // Re-sort with tiebreaker resolved
+      var remaining = ['A', 'B', 'C', 'D'].filter(function(t) { return t !== primaryType; });
+      remaining.sort(function(a, b) { return state.scores[b] - state.scores[a]; });
+      var secondaryType = remaining[0];
+
+      return {
+        percentages: percentages,
+        primaryType: primaryType,
+        secondaryType: secondaryType,
+        scores: Object.assign({}, state.scores)
+      };
+    }
+
+    // --- Show result ---
+    function showResult() {
+      var result = calculateResult();
+      currentResult = result;
+      var primary = QUIZ_DATA.types[result.primaryType];
+      var secondary = QUIZ_DATA.types[result.secondaryType];
+
+      document.documentElement.style.setProperty('--accent', primary.color);
+
+      var html = '<div class="result-emoji">' + primary.emoji + '</div>' +
+        '<div class="result-type-name" style="color:' + primary.color + '">你是 ' + primary.name + '（' + result.primaryType + '型）</div>' +
+        '<div class="result-desc">' + primary.desc + '<br><strong>适合：' + primary.careers + '</strong></div>' +
+        '<div class="pct-section"><h3>各维度占比</h3>';
+
+      ['A', 'B', 'C', 'D'].forEach(function(type) {
+        var info = QUIZ_DATA.types[type];
+        var pct = result.percentages[type];
+        html += '<div class="pct-row">' +
+          '<span class="pct-label" style="color:' + info.color + '">' + info.emoji + ' ' + info.name + '</span>' +
+          '<div class="pct-bar-bg"><div class="pct-bar-fill" style="background:' + info.color + '" data-target="' + pct + '"></div></div>' +
+          '<span class="pct-value" style="color:' + info.color + '">' + pct + '%</span>' +
+          '</div>';
+      });
+      html += '</div>';
+
+      // Mixed personality
+      if (result.percentages[result.secondaryType] >= 20) {
+        var adjectives = { A: '理性型', B: '行动型', C: '情感型', D: '创意型' };
+        var nouns = { A: '理性者', B: '执行者', C: '共鸣者', D: '探索者' };
+        var mixedName = adjectives[result.primaryType] + nouns[result.secondaryType];
+        html += '<div class="mixed-personality">混合人格：' + mixedName + '（' + result.primaryType + '+' + result.secondaryType + '）</div>';
+      }
+
+      html += '<div class="result-actions">' +
+        '<button class="btn-share" id="share-btn">📋 复制分享文案</button>' +
+        '<button class="btn-outline" id="retry-btn">重新测试</button>' +
+        '</div>';
+
+      resultContent.innerHTML = html;
+      switchScreen('result-screen');
+
+      // Submit result to server
+      submitResult(result);
+
+      // Animate percentage bars
+      requestAnimationFrame(function() {
+        requestAnimationFrame(function() {
+          var bars = resultContent.querySelectorAll('.pct-bar-fill');
+          bars.forEach(function(bar) {
+            bar.style.width = bar.dataset.target + '%';
+          });
+        });
+      });
+
+      // Bind result buttons
+      document.getElementById('share-btn').addEventListener('click', copyShareText);
+      document.getElementById('retry-btn').addEventListener('click', resetQuiz);
+    }
+
+    // --- Submit result ---
+    function submitResult(result) {
+      var payload = {
+        nickname: state.nickname,
+        primaryType: result.primaryType,
+        secondaryType: result.secondaryType,
+        scores: result.scores,
+        percentages: result.percentages,
+        answers: state.answers.slice()
+      };
+      fetch('/api/submit-result', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(function(res) { return res.json(); })
+      .then(function(data) {
+        if (data.success) {
+          showToast('结果已记录');
+        }
+      })
+      .catch(function() {
+        // Silently fail
+      });
+    }
+
+    // --- Share ---
+    function generateShareText() {
+      var primary = QUIZ_DATA.types[currentResult.primaryType];
+      var lines = ['我是"' + primary.name + '"，你呢？来测测👇'];
+      var parts = [];
+      ['A', 'B', 'C', 'D'].forEach(function(type) {
+        var info = QUIZ_DATA.types[type];
+        parts.push(info.name + currentResult.percentages[type] + '%');
+      });
+      lines.push('我的各维度：' + parts.join(' '));
+      return lines.join('\n');
+    }
+
+    function copyShareText() {
+      var text = generateShareText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast('已复制到剪贴板');
+        }).catch(function() {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      var textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('已复制到剪贴板');
+      } catch (e) {
+        showToast('复制失败，请手动复制');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      setTimeout(function() { toastEl.classList.remove('show'); }, 2000);
+    }
+
+    // --- Reset ---
+    function resetQuiz() {
+      state = { currentQuestion: 0, answers: [], scores: { A: 0, B: 0, C: 0, D: 0 }, nickname: '' };
+      currentResult = null;
+      document.documentElement.style.setProperty('--accent', '#6C5CE7');
+      switchScreen('start-screen');
+    }
+
+    // --- Event listeners ---
+    document.getElementById('start-btn').addEventListener('click', function() {
+      var nickname = document.getElementById('nickname-input').value.trim();
+      if (!nickname) {
+        showToast('请先输入昵称');
+        document.getElementById('nickname-input').focus();
+        return;
+      }
+      state.nickname = nickname;
+      renderQuestion(0);
+      switchScreen('question-screen');
+    });
+
+    questionContainer.addEventListener('click', function(e) {
+      var btn = e.target.closest('.option-btn');
+      if (!btn || btn.classList.contains('selected')) return;
+      handleAnswer(btn.dataset.type);
+    });
+
+    backBtn.addEventListener('click', goBack);
+
+  })();
+  </script>
+</body>
+</html>

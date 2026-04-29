@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>人格测试 - 数据后台</title>
+  <style>
+    :root {
+      --color-a: #4A90D9;
+      --color-b: #E8734A;
+      --color-c: #5CB85C;
+      --color-d: #9B59B6;
+      --accent: #6C5CE7;
+      --bg: #F7F8FC;
+      --card: #FFFFFF;
+      --text: #2D3436;
+      --text-secondary: #636E72;
+      --border: #E0E3E8;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 2px 12px rgba(0,0,0,0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", sans-serif;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 32px;
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .btn-logout {
+      background: none;
+      border: 1px solid var(--border);
+      padding: 6px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      color: var(--text-secondary);
+    }
+    .btn-logout:hover { border-color: #e74c3c; color: #e74c3c; }
+
+    /* Login */
+    .login-box {
+      max-width: 360px;
+      margin: 120px auto 0;
+      text-align: center;
+    }
+    .login-box h1 { margin-bottom: 24px; }
+    .login-box input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .login-box input:focus { border-color: var(--accent); }
+    .login-box .error {
+      color: #e74c3c;
+      font-size: 0.85rem;
+      margin-top: 8px;
+      display: none;
+    }
+    .login-box button {
+      margin-top: 16px;
+      width: 100%;
+      padding: 12px;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: box-shadow 0.15s;
+    }
+    .login-box button:hover { box-shadow: 0 4px 16px rgba(108,92,231,0.35); }
+
+    /* Stats cards */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .stat-card .label {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .stat-card .value {
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    /* Distribution */
+    .section {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .section h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+    }
+    .dist-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .dist-label {
+      width: 110px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .dist-bar-bg {
+      flex: 1;
+      height: 28px;
+      background: var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .dist-bar-fill {
+      height: 100%;
+      border-radius: 14px;
+      transition: width 0.6s ease;
+      display: flex;
+      align-items: center;
+      padding-left: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fff;
+      min-width: 0;
+    }
+    .dist-count {
+      width: 60px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      font-weight: 600;
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .type-badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .pct-cell {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .pagination button {
+      padding: 6px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--card);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+    }
+    .pagination button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .pagination span {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    /* Actions bar */
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .btn-action {
+      padding: 8px 20px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-family: var(--font-sans);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+    .btn-action:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Empty state */
+    .empty {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-secondary);
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: var(--text-secondary);
+    }
+
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <!-- Login -->
+  <div id="login-view" class="login-box">
+    <h1>人格测试数据后台</h1>
+    <input type="password" id="pwd-input" placeholder="输入管理密码" autocomplete="off">
+    <div class="error" id="login-error">密码错误</div>
+    <button id="login-btn">登录</button>
+  </div>
+
+  <!-- Dashboard -->
+  <div id="dashboard-view" class="container hidden">
+    <header>
+      <h1>人格测试数据后台</h1>
+      <button class="btn-logout" id="logout-btn">退出登录</button>
+    </header>
+
+    <div class="stats" id="stats-cards"></div>
+
+    <div class="section" id="dist-section">
+      <h2>人格类型分布</h2>
+      <div id="dist-chart"></div>
+    </div>
+
+    <div class="section">
+      <div class="actions">
+        <h2>测试记录</h2>
+        <div>
+          <button class="btn-action" id="refresh-btn">刷新</button>
+          <button class="btn-action" id="export-btn">导出 CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="results-table">
+          <thead>
+            <tr>
+              <th>时间</th>
+              <th>昵称</th>
+              <th>人格类型</th>
+              <th>A%</th>
+              <th>B%</th>
+              <th>C%</th>
+              <th>D%</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </div>
+
+  <script>
+  (function() {
+    'use strict';
+
+    var TYPE_INFO = {
+      A: { name: '理性分析者', color: '#4A90D9', emoji: '🧠' },
+      B: { name: '行动执行者', color: '#E8734A', emoji: '⚡' },
+      C: { name: '情感共鸣者', color: '#5CB85C', emoji: '💛' },
+      D: { name: '创意探索者', color: '#9B59B6', emoji: '🎨' }
+    };
+
+    var password = '';
+    var allResults = [];
+    var currentPage = 1;
+    var pageSize = 50;
+
+    var loginView = document.getElementById('login-view');
+    var dashboardView = document.getElementById('dashboard-view');
+    var pwdInput = document.getElementById('pwd-input');
+    var loginBtn = document.getElementById('login-btn');
+    var loginError = document.getElementById('login-error');
+    var statsCards = document.getElementById('stats-cards');
+    var distChart = document.getElementById('dist-chart');
+    var resultsTbody = document.getElementById('results-tbody');
+    var paginationEl = document.getElementById('pagination');
+
+    // --- Login ---
+    loginBtn.addEventListener('click', doLogin);
+    pwdInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') doLogin();
+    });
+
+    function doLogin() {
+      password = pwdInput.value;
+      if (!password) return;
+      loginError.style.display = 'none';
+      fetchData();
+    }
+
+    function fetchData() {
+      fetch('/api/get-results', {
+        headers: { 'Authorization': 'Bearer ' + password }
+      })
+      .then(function(res) {
+        if (res.status === 401) {
+          loginError.style.display = 'block';
+          throw new Error('Unauthorized');
+        }
+        return res.json();
+      })
+      .then(function(data) {
+        allResults = data.results || [];
+        loginView.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
+        renderDashboard(data.summary);
+      })
+      .catch(function(err) {
+        if (err.message !== 'Unauthorized') {
+          alert('请求失败，请检查网络');
+        }
+      });
+    }
+
+    // --- Dashboard ---
+    function renderDashboard(summary) {
+      renderStats(summary);
+      renderDistribution(summary);
+      currentPage = 1;
+      renderTable();
+    }
+
+    function renderStats(summary) {
+      var today = new Date().toISOString().slice(0, 10);
+      var weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+      var todayCount = allResults.filter(function(r) {
+        return r.timestamp && r.timestamp.slice(0, 10) === today;
+      }).length;
+      var weekCount = allResults.filter(function(r) {
+        return r.timestamp && r.timestamp >= weekAgo;
+      }).length;
+
+      statsCards.innerHTML =
+        '<div class="stat-card"><div class="label">总测试数</div><div class="value">' + summary.total + '</div></div>' +
+        '<div class="stat-card"><div class="label">今日新增</div><div class="value">' + todayCount + '</div></div>' +
+        '<div class="stat-card"><div class="label">近7天</div><div class="value">' + weekCount + '</div></div>';
+    }
+
+    function renderDistribution(summary) {
+      var total = summary.total || 1;
+      var html = '';
+      ['A', 'B', 'C', 'D'].forEach(function(type) {
+        var info = TYPE_INFO[type];
+        var count = summary.distribution[type] || 0;
+        var pct = Math.round((count / total) * 100);
+        html += '<div class="dist-row">' +
+          '<span class="dist-label" style="color:' + info.color + '">' + info.emoji + ' ' + info.name + '</span>' +
+          '<div class="dist-bar-bg"><div class="dist-bar-fill" style="background:' + info.color + ';width:' + pct + '%">' + (pct >= 10 ? pct + '%' : '') + '</div></div>' +
+          '<span class="dist-count">' + count + '人</span>' +
+          '</div>';
+      });
+      distChart.innerHTML = html;
+    }
+
+    function renderTable() {
+      var totalPages = Math.ceil(allResults.length / pageSize) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      var start = (currentPage - 1) * pageSize;
+      var end = Math.min(start + pageSize, allResults.length);
+      var pageResults = allResults.slice(start, end);
+
+      if (allResults.length === 0) {
+        resultsTbody.innerHTML = '<tr><td colspan="7" class="empty">暂无测试数据</td></tr>';
+        paginationEl.innerHTML = '';
+        return;
+      }
+
+      var html = '';
+      pageResults.forEach(function(r) {
+        var info = TYPE_INFO[r.primaryType] || TYPE_INFO.A;
+        var time = r.timestamp ? formatTime(r.timestamp) : '-';
+        var pcts = r.percentages || {};
+        html += '<tr>' +
+          '<td>' + time + '</td>' +
+          '<td style="font-weight:500">' + (r.nickname || '匿名') + '</td>' +
+          '<td><span class="type-badge" style="background:' + info.color + '">' + info.emoji + ' ' + info.name + '</span></td>' +
+          '<td class="pct-cell" style="color:' + TYPE_INFO.A.color + '">' + (pcts.A || 0) + '%</td>' +
+          '<td class="pct-cell" style="color:' + TYPE_INFO.B.color + '">' + (pcts.B || 0) + '%</td>' +
+          '<td class="pct-cell" style="color:' + TYPE_INFO.C.color + '">' + (pcts.C || 0) + '%</td>' +
+          '<td class="pct-cell" style="color:' + TYPE_INFO.D.color + '">' + (pcts.D || 0) + '%</td>' +
+          '</tr>';
+      });
+      resultsTbody.innerHTML = html;
+
+      // Pagination
+      var pagHtml = '<button ' + (currentPage <= 1 ? 'disabled' : '') + ' id="prev-btn">上一页</button>' +
+        '<span>' + currentPage + ' / ' + totalPages + '</span>' +
+        '<button ' + (currentPage >= totalPages ? 'disabled' : '') + ' id="next-btn">下一页</button>';
+      paginationEl.innerHTML = pagHtml;
+
+      document.getElementById('prev-btn').addEventListener('click', function() {
+        if (currentPage > 1) { currentPage--; renderTable(); }
+      });
+      document.getElementById('next-btn').addEventListener('click', function() {
+        if (currentPage < totalPages) { currentPage++; renderTable(); }
+      });
+    }
+
+    function formatTime(iso) {
+      var d = new Date(iso);
+      var pad = function(n) { return n < 10 ? '0' + n : n; };
+      return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+        ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+
+    // --- Actions ---
+    document.getElementById('refresh-btn').addEventListener('click', function() {
+      fetchData();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', function() {
+      password = '';
+      allResults = [];
+      pwdInput.value = '';
+      dashboardView.classList.add('hidden');
+      loginView.classList.remove('hidden');
+      loginError.style.display = 'none';
+    });
+
+    document.getElementById('export-btn').addEventListener('click', function() {
+      if (allResults.length === 0) return;
+      var header = '时间,昵称,人格类型,A%,B%,C%,D%\n';
+      var rows = allResults.map(function(r) {
+        var time = r.timestamp ? formatTime(r.timestamp) : '-';
+        var pcts = r.percentages || {};
+        return [time, r.nickname || '匿名', TYPE_INFO[r.primaryType].name, pcts.A, pcts.B, pcts.C, pcts.D].join(',');
+      }).join('\n');
+      var csv = '﻿' + header + rows;
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'personality-test-results.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+  })();
+  </script>
+</body>
+</html>
